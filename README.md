@@ -21,16 +21,18 @@ DeepFace downloads ArcFace and detector weights the first time it runs. Keep tho
 
 ## HOG/LBP training and evaluation
 
-The LFW zip is intentionally excluded from Git. Download the dataset zip and run:
+The LFW zip, extracted images, generated feature arrays, transformers, and trained models are stored with Git LFS. Install Git LFS before cloning, then fetch the LFS content:
 
 ```powershell
-python data_cleaning_preprocessing.py --zip-path "D:\path\to\lfw.zip"
+git lfs install
+git lfs pull
+python data_cleaning_preprocessing.py
 python feature_extraction.py
 python model_training.py
 python model_evaluation.py
 ```
 
-Preprocessed arrays, transformers, and model files are generated locally under `data/` and `models/`. They are ignored by Git. Evaluation reports and confusion matrices are written to `reports/`.
+The preprocessing command uses the included zip by default; pass `--zip-path` if it is stored elsewhere. Reports and confusion matrices are written to `reports/`.
 
 ## ArcFace module
 
