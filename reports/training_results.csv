@@ -1,0 +1,6 @@
+Model,Best CV F1-Macro,Best Parameters
+Logistic Regression,0.588693972194812,"{'C': 1, 'class_weight': 'balanced', 'solver': 'lbfgs'}"
+SVM,0.5127177943522364,"{'C': 1, 'gamma': 'scale', 'kernel': 'linear'}"
+KNN,0.27022190389622414,"{'metric': 'euclidean', 'n_neighbors': 3, 'weights': 'distance'}"
+Decision Tree,0.04788900852465502,"{'criterion': 'entropy', 'max_depth': None, 'min_samples_leaf': 1, 'min_samples_split': 2}"
+Random Forest,0.017256750744512366,"{'max_depth': 30, 'max_features': 'sqrt', 'min_samples_split': 5, 'n_estimators': 100}"
