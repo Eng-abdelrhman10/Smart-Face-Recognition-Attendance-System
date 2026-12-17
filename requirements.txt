@@ -8,5 +8,4 @@ scikit-learn
 scikit-image
 joblib
 streamlit
-os
-scikit-images
+deepface

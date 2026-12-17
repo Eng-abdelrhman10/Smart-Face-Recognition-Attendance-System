@@ -1,5 +1,12 @@
 __pycache__/
+*.pyc
 .venv/
 venv/
 .ipynb_checkpoints/
-*.pyc
+
+# Local face embeddings contain biometric data; never commit them.
+arcface/registered_embeddings*.pkl
+
+# Generated local test runs.
+reports/threshold_calibration.csv
+reports/face_recognition_test_results.json

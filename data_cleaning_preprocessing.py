@@ -1,218 +1,145 @@
-# Importing Required Libraries for Face Recognition Attendance System
+"""Prepare the selected LFW identities for the HOG/LBP pipeline."""
+
+import argparse
+from io import BytesIO
+from pathlib import Path, PurePosixPath
 import zipfile
-import os
-import numpy as np
-import pandas as pd
+
 import cv2
 import matplotlib.pyplot as plt
-import seaborn as sns
-
+import numpy as np
+import pandas as pd
 from PIL import Image
-from io import BytesIO
-
 from sklearn.model_selection import train_test_split
 
-# # Loading and Extracting the LFW Dataset
 
-ZIP_PATH =r"D:\projects\Machine_Learing_project\archive (3) (1).zip"
-
-z = zipfile.ZipFile(ZIP_PATH)
-z.extractall("lfw_dataset")
-print("Total files:", len(z.namelist()))
-print(z.namelist()[:10])
-print('-------------------------------------')
-print(os.path.exists("lfw_dataset"))
-
-# Loading and Cleaning Dataset Metadata
-
-df = pd.read_csv(z.open("people.csv"))
-print("-------------------------------------")
-print(df.isnull().sum().sum())
-print("-------------------------------------")
-
-print(df.duplicated().sum())
-df =df.drop_duplicates()
-df.duplicated().sum()
-print("-------------------------------------")
-print(df.isnull().sum().sum())
-
-# Displaying Dataset Information
-df.info()
-print(df.shape)
-print(df.sort_values("images", ascending=False).head())
-df = df.dropna()
-print(df.isnull().sum().sum())
-
-
-# Selecting People with at Least 20 Images
-
-selected_people = df[df["images"] >= 20]
-
-print("Total people:", len(df))
-print("Selected people:", len(selected_people))
-
-# Listing Dataset Files
-files = z.namelist()
-print("Total files:", len(files))
-for file in files[:20]:
-    print(file)
-
-
-# Selecting Images of Selected People
-
-selected_files = []
-
-for name in selected_people["name"]:
-
-    person_files = [
-        f for f in files
-        if f"/{name}/" in f and f.endswith(".jpg")
-    ]
-
-    selected_files.extend(person_files)
-
-print("Total selected images:", len(selected_files))
-
-
-# Loading, Resizing, and Storing Images
-images = []
-
-for file in selected_files:
-    img = Image.open(BytesIO(z.read(file)))
-    img = img.resize((100, 100))
-    images.append(np.array(img))
-
-print("Images shape:", np.array(images).shape)
-
-plt.imshow(images[0])
-plt.axis("off")
-plt.show()
-
-
-# Loading and Displaying a Sample Image
-img_path = files[0]
-img = Image.open(BytesIO(z.read(img_path)))
-plt.imshow(img)
-plt.axis("off")
-plt.show()
-
-
-# Displaying Multiple Sample Images
-plt.figure(figsize=(10, 10))
-for i in range(4):
-    img_path = files[i]
-    img = Image.open(BytesIO(z.read(img_path)))
-    plt.subplot(2, 2, i + 1)
-    plt.imshow(img)
-    print(img_path)
-    print(img.size)
-    plt.title(img_path.split("/")[-2])
-    plt.axis("off")
-plt.tight_layout()
-plt.show()    
-
-
-# Visualizing Image Distribution
-
-plt.figure(figsize=(10, 5))
-
-plt.hist(df["images"], bins=20)
-
-plt.xlabel("Number of Images")
-plt.ylabel("Number of People")
-plt.title("Images Distribution")
-
-plt.show()
-
-# Converting Images to Grayscale
-gray_images = []
-
-for img in images:
-
-    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
-
-    gray_images.append(gray)
-
-gray_images = np.array(gray_images)
-
-print("Gray Images Shape:", gray_images.shape)
-
-print("Images shape:", np.array(images).shape)
-
-plt.figure(figsize=(10, 5))
-
-plt.subplot(1, 2, 1)
-plt.imshow(images[0])
-plt.title("Original Image")
-plt.axis("off")
-
-plt.subplot(1, 2, 2)
-plt.imshow(gray_images[0], cmap="gray")
-plt.title("Grayscale Image")
-plt.axis("off")
-
-plt.tight_layout()
-plt.show()
-
-
-# Normalizing Grayscale Images
-
-images_normalized = gray_images / 255.0
-
-print("Shape:", images_normalized.shape)
-print("Min:", images_normalized.min())
-print("Max:", images_normalized.max())
-
-# Creating Labels for Images
-
-labels = [file.split("/")[-2] for file in selected_files]
-
-labels = pd.factorize(np.array(labels))[0]
-
-print(labels.shape)
-print(labels[:10])
-
-# Splitting Data into Training and Testing Sets
-
-X_train, X_test, y_train, y_test = train_test_split(
-    images_normalized,
-    labels,
-    test_size=0.2,
-    random_state=42,
-    stratify=labels
-)
-
-print("X_train:", X_train.shape)
-print("X_test:", X_test.shape)
-print("y_train:", y_train.shape)
-print("y_test:", y_test.shape)
-
-
-# Displaying Sample Grayscale Images
-
-plt.figure(figsize=(12, 5))
-
-for i in range(10):
-    plt.subplot(2, 5, i + 1)
-
-    plt.imshow(X_train[i], cmap="gray")
-
-    plt.title(f"Label: {y_train[i]}")
-
-    plt.axis("off")
-
-plt.tight_layout()
-plt.show()
-
-
-# Saving Preprocessed Data
-
-np.savez(
-    "data/preprocessed_data.npz",
-    X_train=X_train,
-    X_test=X_test,
-    y_train=y_train,
-    y_test=y_test
-)
-
-print("Preprocessed data saved successfully!")
+ROOT = Path(__file__).resolve().parent
+DEFAULT_ZIP_PATH = ROOT / "archive (3) (1).zip"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--zip-path",
+        type=Path,
+        default=DEFAULT_ZIP_PATH,
+        help="Path to the downloaded LFW zip file (default: project folder).",
+    )
+    parser.add_argument(
+        "--show-plots",
+        action="store_true",
+        help="Also open the generated charts after saving them.",
+    )
+    args = parser.parse_args()
+
+    if not args.zip_path.is_file():
+        parser.error(
+            f"Dataset zip not found: {args.zip_path}. Download LFW or pass --zip-path."
+        )
+
+    data_dir = ROOT / "data"
+    reports_dir = ROOT / "reports"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    reports_dir.mkdir(parents=True, exist_ok=True)
+
+    with zipfile.ZipFile(args.zip_path) as archive:
+        archive_files = archive.namelist()
+        people_csv = next(
+            (path for path in archive_files if PurePosixPath(path).name == "people.csv"),
+            None,
+        )
+        if people_csv is None:
+            raise FileNotFoundError("The zip archive does not contain people.csv.")
+
+        people = pd.read_csv(archive.open(people_csv)).drop_duplicates().dropna(
+            subset=["name", "images"]
+        )
+        selected_people = people[people["images"] >= 20].copy()
+        selected_names = set(selected_people["name"].astype(str))
+
+        files_by_person = {name: [] for name in selected_names}
+        for member in archive_files:
+            path = PurePosixPath(member)
+            if path.suffix.lower() != ".jpg" or len(path.parts) < 2:
+                continue
+            person_name = path.parent.name
+            if person_name in selected_names:
+                files_by_person[person_name].append(member)
+
+        selected_files = []
+        labels_by_file = []
+        for person_name in selected_people["name"].astype(str):
+            for member in sorted(files_by_person.get(person_name, [])):
+                selected_files.append(member)
+                labels_by_file.append(person_name)
+
+        if not selected_files:
+            raise ValueError(
+                "No images matched the selected identities. Check the dataset zip layout."
+            )
+
+        images = []
+        for member in selected_files:
+            with Image.open(BytesIO(archive.read(member))) as source:
+                rgb = np.asarray(source.convert("RGB").resize((100, 100)))
+            images.append(rgb)
+
+    images = np.asarray(images, dtype=np.uint8)
+    gray_images = np.asarray(
+        [cv2.cvtColor(image, cv2.COLOR_RGB2GRAY) for image in images],
+        dtype=np.uint8,
+    )
+    images_normalized = gray_images.astype(np.float32) / 255.0
+    labels, class_names = pd.factorize(np.asarray(labels_by_file))
+
+    print(f"Selected people: {len(class_names)}")
+    print(f"Selected images: {len(images)}")
+    print(f"Image shape: {images.shape[1:]} RGB; grayscale shape: {gray_images.shape[1:]}")
+    print(f"Normalized range: {images_normalized.min():.3f} to {images_normalized.max():.3f}")
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        images_normalized,
+        labels,
+        test_size=0.2,
+        random_state=42,
+        stratify=labels,
+    )
+
+    np.savez(
+        data_dir / "preprocessed_data.npz",
+        X_train=X_train,
+        X_test=X_test,
+        y_train=y_train,
+        y_test=y_test,
+        class_names=class_names,
+    )
+
+    fig, axes = plt.subplots(2, 5, figsize=(12, 5))
+    for index, ax in enumerate(axes.flat):
+        if index < len(X_train):
+            ax.imshow(X_train[index], cmap="gray", vmin=0, vmax=1)
+            ax.set_title(str(class_names[y_train[index]]), fontsize=8)
+        ax.axis("off")
+    fig.tight_layout()
+    fig.savefig(reports_dir / "preprocessed_samples.png", dpi=150)
+    if args.show_plots:
+        plt.show()
+    plt.close(fig)
+
+    image_counts = pd.Series(labels_by_file).value_counts()
+    fig, ax = plt.subplots(figsize=(10, 5))
+    ax.hist(image_counts.to_numpy(), bins=20)
+    ax.set(xlabel="Images per selected identity", ylabel="Number of identities")
+    ax.set_title("Selected LFW image distribution")
+    fig.tight_layout()
+    fig.savefig(reports_dir / "image_distribution.png", dpi=150)
+    if args.show_plots:
+        plt.show()
+    plt.close(fig)
+
+    print(f"Preprocessed data saved to: {data_dir / 'preprocessed_data.npz'}")
+    print(f"Charts saved to: {reports_dir}")
+
+
+if __name__ == "__main__":
+    main()

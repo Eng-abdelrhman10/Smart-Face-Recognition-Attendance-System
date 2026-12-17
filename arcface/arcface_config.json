@@ -1,0 +1,8 @@
+{
+    "model_name": "ArcFace",
+    "detector_backend": "retinaface",
+    "threshold": 0.37,
+    "embedding_size": 512,
+    "similarity_metric": "cosine",
+    "registry_file": "registered_embeddings.pkl"
+}
